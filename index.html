@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Máquina de Tickets</title>
+  <style>
+    :root{
+      --bg1:#ff9a9e;
+      --bg2:#fad0c4;
+      --panel:#fffaf6;
+      --text:#222;
+      --accent:#ff4d6d;
+      --accent-dark:#e63950;
+      --border:#2a2a2a;
+      --slot:#1f1f1f;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      background: radial-gradient(1200px 800px at 20% 20%, var(--bg2), var(--bg1));
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      color:var(--text);
+    }
+    .machine{
+      width:min(92vw, 420px);
+      background:var(--panel);
+      border:4px solid var(--border);
+      border-radius:24px;
+      box-shadow: 0 18px 40px rgba(0,0,0,.25), inset 0 2px 0 rgba(255,255,255,.6);
+      padding:22px 22px 28px;
+      position:relative;
+    }
+    .header{
+      text-align:center;
+      margin-bottom:10px;
+    }
+    .header h1{
+      font-size:clamp(20px, 4vw, 26px);
+      margin:0 0 4px;
+    }
+    .header p{
+      margin:0;
+      opacity:.7;
+      font-size:14px;
+    }
+
+    .window{
+      margin:16px auto 6px;
+      width:100%;
+      height:180px;
+      background:linear-gradient(180deg, #ffffff, #ffece8);
+      border:3px solid var(--border);
+      border-radius:16px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      position:relative;
+      overflow:hidden;
+    }
+    .slot{
+      position:absolute;
+      bottom:0;
+      left:50%;
+      transform:translateX(-50%);
+      width:70%;
+      height:18px;
+      background:linear-gradient(#2a2a2a, #000);
+      border-radius:6px 6px 0 0;
+      box-shadow: inset 0 2px 4px rgba(255,255,255,.15);
+    }
+    .ticket{
+      position:absolute;
+      bottom:-200px;
+      left:50%;
+      transform:translateX(-50%) rotate(0.0001deg);
+      width:min(92%, 320px);
+      background:#fff;
+      border:2px dashed #c2c2c2;
+      border-radius:10px;
+      box-shadow:0 8px 24px rgba(0,0,0,.25);
+      padding:16px 18px 20px;
+      text-align:center;
+      font-weight:700;
+      line-height:1.3;
+      opacity:0;
+    }
+    .ticket small{display:block; font-weight:600; opacity:.6; margin-bottom:6px;}
+    .ticket .msg{font-size:18px; }
+    .ticket.slide-in{
+      animation: print 1s ease forwards;
+    }
+    @keyframes print{
+      0%{bottom:-200px; opacity:0;}
+      60%{bottom:22px; opacity:1;}
+      100%{bottom:18px; opacity:1;}
+    }
+
+    .controls{
+      display:flex;
+      gap:10px;
+      margin:12px 0 0;
+      align-items:center;
+      justify-content:center;
+    }
+    button{
+      background:var(--accent);
+      color:#fff;
+      border:0;
+      padding:12px 16px;
+      border-radius:12px;
+      font-size:16px;
+      font-weight:700;
+      cursor:pointer;
+      box-shadow:0 6px 14px rgba(0,0,0,.2);
+      transition:transform .06s ease, box-shadow .2s ease, background .2s ease;
+    }
+    button:active{ transform: translateY(1px) }
+    button:hover{ background:var(--accent-dark) }
+    .lever{
+      position:absolute;
+      right:-18px; top:40px;
+      width:70px; height:140px;
+      pointer-events:none;
+    }
+    .lever .stick{
+      position:absolute; right:20px; top:0;
+      width:10px; height:100px; background:#bbb;
+      border:2px solid #777; border-radius:8px;
+      box-shadow: inset 0 2px 0 rgba(255,255,255,.6);
+      transform-origin:50% 0%;
+      transition: transform .25s cubic-bezier(.2,.7,.2,1.2);
+    }
+    .lever .knob{
+      position:absolute; right:12px; top:95px;
+      width:30px; height:30px; border-radius:50%;
+      background:var(--accent);
+      border:3px solid var(--border);
+      box-shadow:0 6px 12px rgba(0,0,0,.3), inset 0 2px 0 rgba(255,255,255,.6);
+      transition: transform .25s cubic-bezier(.2,.7,.2,1.2), background .2s;
+    }
+    .machine.pull .lever .stick{ transform: rotate(22deg) }
+    .machine.pull .lever .knob{ transform: translateY(4px); background:var(--accent-dark) }
+  </style>
+</head>
+<body>
+  <div class="machine" id="machine">
+    <div class="header">
+      <h1>🎟 Máquina de Tickets</h1>
+      <p>Presiona el botón y recibe tu ticket de amor 💖</p>
+    </div>
+
+    <div class="window">
+      <div class="ticket" id="ticket">
+        <small>Tu ticket dice:</small>
+        <div class="msg" id="msg">—</div>
+      </div>
+      <div class="slot"></div>
+    </div>
+
+    <div class="controls">
+      <button id="btn">Sacar ticket</button>
+    </div>
+
+    <div class="lever" aria-hidden="true">
+      <div class="stick"></div>
+      <div class="knob"></div>
+    </div>
+  </div>
+
+  <script>
+    // Lista de frases de amor y motivación con emojis de corazones, estrellas y caritas enamoradas
+    const tickets = [
+      "Amo todo de ti 💕",
+      "Eres mi motivación cada día 🌟",
+      "Siempre estaré orgullosa de ti 💪",
+      "Eres mi lugar favorito en el mundo 🌍",
+      "Cada día contigo es un regalo 🎁",
+      "Te amo más de lo que imaginas 💖",
+      "Eres mi sonrisa diaria 😊",
+      "Nunca dudes de lo increíble que eres ✨",
+      "Eres la luz que ilumina mi vida ✨",
+      "Eres todo lo que necesito",
+      "Recuerda que siempre estaré para ti 💪",
+      "Te amo mi niño de ojitos bellos 💖",
+      "Pasar tiempo contigo es mi parte favorita del día 💕",
+      "Cada mensaje tuyo acelera mi corazón 💕",
+      "Eres mi persona favorita",
+      "Eres quien complementa mi vida 😊",
+      "Te amo cada día más 💕",
+      "Gracias por compartir tu vida conmigo ❤️",
+      "Gracias por ser tú y estar en mi vida ❤️"
+    ];
+
+    const btn = document.getElementById('btn');
+    const ticket = document.getElementById('ticket');
+    const msg = document.getElementById('msg');
+    const machine = document.getElementById('machine');
+
+    function printTicket(text){
+      msg.textContent = text;
+      ticket.classList.remove('slide-in');
+      void ticket.offsetWidth; // reiniciar animación
+      ticket.classList.add('slide-in');
+      machine.classList.add('pull');
+      setTimeout(()=> machine.classList.remove('pull'), 260);
+    }
+
+    btn.addEventListener('click', () => {
+      const i = Math.floor(Math.random() * tickets.length);
+      printTicket(tickets[i]);
+    });
+
+    // Ticket inicial
+    window.addEventListener('load', () => {
+      printTicket("💖 Bienvenido amor, saca tu primer ticket 💌");
+    });
+  </script>
+</body>
+</html>
